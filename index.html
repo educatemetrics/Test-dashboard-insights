@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BC4 Youth Questions Analysis - Live Dashboard</title>
+    <style>
+        /* Educate! Official Brand Colors */
+        :root {
+            --educate-red: #870101;
+            --educate-blue: #0F6A8C;
+            --educate-yellow: #F1A01B;
+            --educate-grey: #666666;
+            --educate-green: #008148;
+            --educate-navy: #0e313e;
+            
+            /* Graphics variations (lighter) */
+            --educate-red-light: #A03434;
+            --educate-blue-light: #4D889D;
+            --educate-yellow-light: #f4b14d;
+            --educate-grey-light: #7d7b7c;
+            --educate-green-light: #4F9262;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #f8f9fa;
+            color: #2c3e50;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        /* Header */
+        .header {
+            background: white;
+            padding: 50px 40px;
+            margin-bottom: 30px;
+            border-radius: 2px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border-top: 6px solid var(--educate-red);
+        }
+
+        .header h1 {
+            color: var(--educate-red);
+            font-size: 2.8em;
+            font-weight: 700;
+            margin-bottom: 12px;
+            letter-spacing: -0.5px;
+        }
+
+        .header .subtitle {
+            color: var(--educate-grey);
+            font-size: 1.15em;
+            font-weight: 400;
+            margin-bottom: 20px;
+        }
+
+        .live-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--educate-green);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background: white;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .refresh-section {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .refresh-btn {
+            background: var(--educate-blue);
+            color: white;
+            border: none;
+            padding: 14px 35px;
+            border-radius: 2px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .refresh-btn:hover {
+            background: var(--educate-navy);
+            box-shadow: 0 4px 12px rgba(14, 49, 62, 0.3);
+        }
+
+        .refresh-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .last-updated {
+            color: var(--educate-grey);
+            margin-top: 10px;
+            font-size: 0.9em;
+        }
+
+        /* Stats Bar */
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 25px;
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2.8em;
+            font-weight: 700;
+            color: var(--educate-blue);
+            line-height: 1;
+            margin-bottom: 8px;
+        }
+
+        .stat-label {
+            color: var(--educate-grey);
+            font-size: 0.95em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 500;
+        }
+
+        /* Loading/Error States */
+        .loading {
+            text-align: center;
+            padding: 60px 20px;
+            background: white;
+            border-radius: 2px;
+            margin: 20px 0;
+        }
+
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--educate-blue);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #fed7d7;
+            color: #c53030;
+            padding: 20px;
+            border-radius: 2px;
+            margin: 20px 0;
+            border-left: 4px solid var(--educate-red);
+        }
+
+        .error h3 {
+            margin-bottom: 10px;
+        }
+
+        /* Cards */
+        .card {
+            background: white;
+            border-radius: 2px;
+            padding: 35px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border-left: 4px solid var(--educate-blue);
+            transition: box-shadow 0.3s;
+        }
+
+        .card:hover {
+            box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+        }
+
+        .card h2 {
+            color: var(--educate-navy);
+            font-size: 1.5em;
+            font-weight: 700;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f1f3f5;
+        }
+
+        /* Category Section */
+        .category-section {
+            margin-bottom: 35px;
+            padding: 30px;
+            background: #fafbfc;
+            border-radius: 2px;
+            border-left: 5px solid var(--educate-red);
+        }
+
+        .category-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            cursor: pointer;
+            padding: 15px;
+            background: white;
+            border-radius: 2px;
+            transition: background 0.2s;
+        }
+
+        .category-header:hover {
+            background: #f8f9fa;
+        }
+
+        .category-title {
+            font-size: 1.4em;
+            font-weight: 700;
+            color: var(--educate-navy);
+        }
+
+        .category-count {
+            background: var(--educate-blue);
+            color: white;
+            padding: 10px 25px;
+            border-radius: 2px;
+            font-weight: 700;
+            font-size: 1.1em;
+        }
+
+        /* Questions Grid */
+        .questions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(450px, 1fr));
+            gap: 20px;
+        }
+
+        .question-card {
+            background: white;
+            padding: 25px;
+            border-radius: 2px;
+            border-left: 3px solid var(--educate-blue-light);
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+            transition: all 0.3s;
+        }
+
+        .question-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transform: translateY(-2px);
+        }
+
+        .question-text {
+            font-size: 1.05em;
+            color: var(--educate-navy);
+            margin-bottom: 15px;
+            line-height: 1.7;
+            font-style: italic;
+            font-weight: 500;
+        }
+
+        .question-text::before {
+            content: '"';
+            font-size: 1.8em;
+            color: var(--educate-blue-light);
+            margin-right: 5px;
+            line-height: 0;
+            vertical-align: -0.2em;
+        }
+
+        .question-location {
+            font-size: 0.9em;
+            color: var(--educate-grey);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .location-badge {
+            background: #f1f3f5;
+            color: var(--educate-blue);
+            padding: 4px 10px;
+            border-radius: 2px;
+            font-weight: 600;
+            font-size: 0.9em;
+        }
+
+        /* Insight Boxes */
+        .insight-box {
+            background: linear-gradient(135deg, var(--educate-green) 0%, var(--educate-green-light) 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 2px;
+            margin: 25px 0;
+            box-shadow: 0 4px 12px rgba(0, 129, 72, 0.2);
+        }
+
+        .insight-box h3 {
+            margin-bottom: 15px;
+            font-size: 1.3em;
+            font-weight: 700;
+        }
+
+        .insight-box p {
+            line-height: 1.8;
+            font-size: 1.05em;
+        }
+
+        .warning-box {
+            background: linear-gradient(135deg, var(--educate-red) 0%, var(--educate-red-light) 100%);
+            box-shadow: 0 4px 12px rgba(135, 1, 1, 0.2);
+        }
+
+        .info-box {
+            background: linear-gradient(135deg, var(--educate-blue) 0%, var(--educate-blue-light) 100%);
+            box-shadow: 0 4px 12px rgba(15, 106, 140, 0.2);
+        }
+
+        /* Summary Card */
+        .summary-card {
+            background: linear-gradient(135deg, var(--educate-navy) 0%, var(--educate-blue) 100%);
+            color: white;
+            padding: 35px;
+            border-radius: 2px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 16px rgba(14, 49, 62, 0.3);
+        }
+
+        .summary-card h3 {
+            font-size: 1.6em;
+            margin-bottom: 25px;
+            font-weight: 700;
+        }
+
+        .summary-item {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 15px 20px;
+            border-radius: 2px;
+            margin: 12px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.2s;
+        }
+
+        .summary-item:hover {
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        .summary-label {
+            font-weight: 600;
+            font-size: 1.05em;
+        }
+
+        .summary-value {
+            font-size: 1.3em;
+            font-weight: 700;
+        }
+
+        /* Show More Button */
+        .show-more-btn {
+            background: var(--educate-blue);
+            color: white;
+            border: none;
+            padding: 14px 35px;
+            border-radius: 2px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .show-more-btn:hover {
+            background: var(--educate-navy);
+            box-shadow: 0 4px 12px rgba(14, 49, 62, 0.3);
+        }
+
+        /* Table */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th {
+            background: var(--educate-navy);
+            color: white;
+            padding: 16px;
+            text-align: left;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.9em;
+            letter-spacing: 0.5px;
+        }
+
+        td {
+            padding: 16px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        /* Toggle */
+        .toggle-icon {
+            transition: transform 0.3s;
+            font-weight: bold;
+            color: var(--educate-blue);
+        }
+
+        .toggle-icon.open {
+            transform: rotate(180deg);
+        }
+
+        .collapsed {
+            display: none;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px 15px;
+            }
+            
+            .header {
+                padding: 30px 25px;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .questions-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-bar {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="live-indicator">
+                <span class="live-dot"></span>
+                LIVE DATA
+            </div>
+            <h1>BC4 Youth Questions Analysis</h1>
+            <p class="subtitle">Real-time qualitative insights from Google Sheets</p>
+            
+            <div class="refresh-section">
+                <button id="refreshBtn" class="refresh-btn" onclick="loadData()">🔄 Refresh Data</button>
+                <div class="last-updated" id="lastUpdated"></div>
+            </div>
+            
+            <div class="stats-bar">
+                <div class="stat-item">
+                    <div class="stat-value" id="totalQuestions">-</div>
+                    <div class="stat-label">Questions Asked</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="questionRate">-%</div>
+                    <div class="stat-label">Response Rate</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="topCategory">-</div>
+                    <div class="stat-label">Top Category</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="uniqueLocations">-</div>
+                    <div class="stat-label">Districts</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="loading" class="loading">
+            <div class="loading-spinner"></div>
+            <p>Loading live data from Google Sheets...</p>
+        </div>
+
+        <div id="error" style="display: none;"></div>
+
+        <div id="dashboard" style="display: none;">
+            <!-- Executive Summary -->
+            <div class="summary-card">
+                <h3>Question Category Summary</h3>
+                <div id="categorySummary"></div>
+            </div>
+
+            <!-- Strategic Insights -->
+            <div id="strategicInsights"></div>
+
+            <!-- Question Categories -->
+            <div id="questionCategories"></div>
+
+            <!-- Location Analysis -->
+            <div class="card">
+                <h2>Questions by District</h2>
+                <div id="locationAnalysis"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Google Apps Script Web App URL
+        const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyg8IWEqqmsVx0d3NKAbBut8rAZZrS5NggY_90JU_nON6k8kc2xeOhiUz8sbCFD3bsuUw/exec';
+        
+        let rawData = [];
+        let questionsData = {};
+        let allQuestions = [];
+
+        async function loadData() {
+            const refreshBtn = document.getElementById('refreshBtn');
+            refreshBtn.disabled = true;
+            refreshBtn.textContent = '⏳ Loading...';
+            
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('error').style.display = 'none';
+            document.getElementById('dashboard').style.display = 'none';
+
+            try {
+                // Add no-cors mode and cache busting
+                const response = await fetch(APPS_SCRIPT_URL + '?t=' + Date.now(), {
+                    method: 'GET',
+                    redirect: 'follow'
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const result = await response.json();
+                
+                if (result.error) {
+                    throw new Error(result.error);
+                }
+                
+                rawData = result.data;
+                
+                console.log('Received data:', rawData.length, 'records');
+                console.log('Sample record:', rawData[0]);
+                
+                // Process and categorize questions
+                categorizeQuestions();
+                
+                if (allQuestions.length === 0) {
+                    // Show debug info in error message
+                    const sampleKeys = rawData.length > 0 ? Object.keys(rawData[0]).join(', ') : 'No data';
+                    throw new Error(`No questions found. Received ${rawData.length} records. Columns: ${sampleKeys.substring(0, 200)}`);
+                }
+
+                renderDashboard();
+                
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('dashboard').style.display = 'block';
+                
+                const now = new Date().toLocaleString();
+                document.getElementById('lastUpdated').textContent = `Last updated: ${now} | Data from: ${result.lastUpdated ? new Date(result.lastUpdated).toLocaleString() : 'Unknown'}`;
+                
+            } catch (error) {
+                console.error('Error loading data:', error);
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('error').style.display = 'block';
+                document.getElementById('error').innerHTML = `
+                    <div class="error">
+                        <h3>⚠️ Setup Required</h3>
+                        <p><strong>Error:</strong> ${error.message}</p>
+                        <br>
+                        <p><strong>To connect this dashboard to Google Sheets:</strong></p>
+                        <ol style="margin: 15px 0 15px 30px; line-height: 1.8;">
+                            <li>Open your Google Sheet: <code>https://docs.google.com/spreadsheets/d/16__GWFZohdnDLNa_cCXt2DKzgOvKdQkdvsP6gRX6JP4/</code></li>
+                            <li>Go to <strong>Extensions → Apps Script</strong></li>
+                            <li>Delete any existing code</li>
+                            <li>Copy the code from <strong>GoogleAppsScript_DataAPI.js</strong> file</li>
+                            <li>Paste it into the Apps Script editor</li>
+                            <li>Click <strong>Deploy → New deployment</strong></li>
+                            <li>Select <strong>Web app</strong></li>
+                            <li>Set "Execute as" = <strong>Me</strong></li>
+                            <li>Set "Who has access" = <strong>Anyone</strong></li>
+                            <li>Click <strong>Deploy</strong> and copy the URL</li>
+                            <li>Edit this HTML file and replace <code>YOUR_APPS_SCRIPT_URL_HERE</code> with your URL</li>
+                        </ol>
+                    </div>
+                `;
+            } finally {
+                refreshBtn.disabled = false;
+                refreshBtn.textContent = '🔄 Refresh Data';
+            }
+        }
+
+        function categorizeQuestions() {
+            // Define categories with keywords
+            const categories = {
+                'capital_provision': {
+                    name: '💰 Capital/Money Provision',
+                    keywords: ['capital', 'startup', 'start up', 'money', 'fund'],
+                    questions: []
+                },
+                'transport_amount': {
+                    name: '🚌 Transport Amount/Payment',
+                    keywords: ['transport', 'fare'],
+                    questions: []
+                },
+                'duration_schedule': {
+                    name: '⏰ Duration & Schedule',
+                    keywords: ['how long', 'duration', 'period', 'time'],
+                    questions: []
+                },
+                'certificate_value': {
+                    name: '📜 Certificate Value & Recognition',
+                    keywords: ['certificate', 'certification'],
+                    questions: []
+                },
+                'job_employment': {
+                    name: '💼 Jobs & Employment',
+                    keywords: ['job', 'employ', 'work', 'hired'],
+                    questions: []
+                },
+                'eligibility_education': {
+                    name: '✅ Eligibility - Education Level',
+                    keywords: ['p.5', 'p.7', 's.4', 'o level', 'a level', 'completed', 'never reached'],
+                    questions: []
+                },
+                'venue_location': {
+                    name: '📍 Venue & Location',
+                    keywords: ['venue', 'where', 'location', 'study from'],
+                    questions: []
+                },
+                'post_training_followup': {
+                    name: '🤝 Post-Training Follow-up',
+                    keywords: ['after training', 'after the training', 'after bootcamp', 'follow up'],
+                    questions: []
+                },
+                'family_spouse_barriers': {
+                    name: '👨‍👩‍👧 Family/Spouse Barriers',
+                    keywords: ['husband', 'wife', 'spouse', 'married', 'family', 'responsibilities'],
+                    questions: []
+                },
+                'training_content': {
+                    name: '📚 Training Content/Skills',
+                    keywords: ['what will you teach', 'what you teach', 'learn', 'training on', 'skills'],
+                    questions: []
+                },
+                'appreciation_positive': {
+                    name: '✨ Appreciation/Positive Sentiment',
+                    keywords: ['appreciat', 'thank', 'happy', 'grateful', 'excited'],
+                    questions: []
+                },
+                'no_questions': {
+                    name: '❌ No Questions',
+                    keywords: ['no qns', 'no question', 'none', 'no any'],
+                    questions: []
+                },
+                'other': {
+                    name: '❓ Other Questions',
+                    keywords: [],
+                    questions: []
+                }
+            };
+
+            // Categorize each question
+            allQuestions = [];
+            
+            console.log('Total raw data records:', rawData.length);
+            
+            // Check if we have the right column name
+            let questionFieldName = 'open_questions';
+            if (rawData.length > 0) {
+                const firstRow = rawData[0];
+                console.log('Available columns:', Object.keys(firstRow).slice(0, 20));
+                
+                // Try to find the questions column (could be different name)
+                const possibleNames = ['open_questions', 'questions', 'question', 'Open Questions', 'youth_questions'];
+                for (let name of possibleNames) {
+                    if (firstRow.hasOwnProperty(name)) {
+                        questionFieldName = name;
+                        console.log('Found questions field:', name);
+                        break;
+                    }
+                }
+            }
+            
+            let processedCount = 0;
+            
+            rawData.forEach((row, index) => {
+                const questionText = String(row[questionFieldName] || '').trim();
+                
+                // Debug first few rows
+                if (index < 5) {
+                    console.log(`Row ${index} question:`, questionText.substring(0, 50));
+                }
+                
+                if (!questionText || questionText.length < 3) return;
+
+                processedCount++;
+                
+                const questionObj = {
+                    text: questionText,
+                    district: row.district || row.District || 'Unknown',
+                    subcounty: row.subcounty || row.Subcounty || row.SubCounty || 'Unknown',
+                    parish: row.parish || row.Parish || 'Unknown'
+                };
+
+                allQuestions.push(questionObj);
+
+                const questionLower = questionText.toLowerCase();
+                let categorized = false;
+
+                for (let catKey in categories) {
+                    if (catKey === 'other') continue;
+                    
+                    if (categories[catKey].keywords.some(kw => questionLower.includes(kw))) {
+                        categories[catKey].questions.push(questionObj);
+                        categorized = true;
+                        break;
+                    }
+                }
+
+                if (!categorized) {
+                    categories['other'].questions.push(questionObj);
+                }
+            });
+
+            console.log('Processed questions:', processedCount);
+            console.log('Total categorized questions:', allQuestions.length);
+
+            // Add counts
+            for (let catKey in categories) {
+                categories[catKey].count = categories[catKey].questions.length;
+            }
+
+            questionsData = categories;
+        }
+
+        function renderDashboard() {
+            updateStats();
+            renderCategorySummary();
+            renderStrategicInsights();
+            renderQuestionCategories();
+            renderLocationAnalysis();
+        }
+
+        function updateStats() {
+            document.getElementById('totalQuestions').textContent = allQuestions.length;
+            
+            const questionRate = ((allQuestions.length / rawData.length) * 100).toFixed(1);
+            document.getElementById('questionRate').textContent = questionRate + '%';
+            
+            // Top category
+            const categoryCounts = Object.entries(questionsData)
+                .filter(([key]) => key !== 'no_questions' && key !== 'appreciation_positive')
+                .map(([key, data]) => [data.name.replace(/[^\w\s]/g, ''), data.count])
+                .sort((a, b) => b[1] - a[1]);
+            
+            document.getElementById('topCategory').textContent = categoryCounts[0]?.[0].split(' ')[0] || '-';
+            
+            const locations = new Set(allQuestions.map(d => d.district).filter(d => d));
+            document.getElementById('uniqueLocations').textContent = locations.size;
+        }
+
+        function renderCategorySummary() {
+            let html = '';
+            
+            const sorted = Object.entries(questionsData)
+                .filter(([key]) => key !== 'other')
+                .map(([key, data]) => [key, data, data.count])
+                .sort((a, b) => b[2] - a[2])
+                .slice(0, 10);
+
+            const total = sorted.reduce((sum, [,, count]) => sum + count, 0);
+
+            sorted.forEach(([key, cat, count]) => {
+                const percent = total > 0 ? ((count / total) * 100).toFixed(1) : 0;
+                html += `
+                    <div class="summary-item">
+                        <span class="summary-label">${cat.name}</span>
+                        <span class="summary-value">${count} (${percent}%)</span>
+                    </div>
+                `;
+            });
+
+            document.getElementById('categorySummary').innerHTML = html;
+        }
+
+        function renderStrategicInsights() {
+            const sorted = Object.entries(questionsData)
+                .filter(([key]) => key !== 'appreciation_positive' && key !== 'no_questions' && key !== 'other')
+                .map(([key, data]) => [key, data, data.count])
+                .sort((a, b) => b[2] - a[2])
+                .slice(0, 3);
+
+            const insights = {
+                'capital_provision': 'Youth expect startup capital/money. This is the most critical misconception about the program. Clear messaging needed: "We build SKILLS, not provide funding"',
+                'transport_amount': 'Transport amount and payment method are unclear. Specify exact amount and payment process in recruitment materials.',
+                'duration_schedule': 'Time commitment is a key decision factor. Youth want specific duration upfront. State program length prominently (e.g., "3-week intensive bootcamp").'
+            };
+
+            let html = '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 25px; margin-bottom: 30px;">';
+            
+            sorted.forEach(([key, cat, count], index) => {
+                const boxClass = index === 0 ? 'warning-box' : index === 1 ? 'info-box' : 'insight-box';
+                const insight = insights[key] || 'Key concern for youth during registration.';
+                
+                html += `
+                    <div class="insight-box ${boxClass}">
+                        <h3>${cat.name}</h3>
+                        <p><strong>${count} questions</strong> – ${insight}</p>
+                    </div>
+                `;
+            });
+
+            html += '</div>';
+            document.getElementById('strategicInsights').innerHTML = html;
+        }
+
+        function renderQuestionCategories() {
+            let html = '';
+
+            const sorted = Object.entries(questionsData)
+                .sort((a, b) => b[1].count - a[1].count);
+
+            sorted.forEach(([catKey, catData]) => {
+                const questions = catData.questions;
+                if (questions.length === 0) return;
+
+                html += `
+                    <div class="category-section">
+                        <div class="category-header" onclick="toggleCategory('${catKey}')">
+                            <div class="category-title">
+                                ${catData.name}
+                                <span class="toggle-icon" id="icon-${catKey}">▼</span>
+                            </div>
+                            <div class="category-count">${questions.length} questions</div>
+                        </div>
+                        <div id="content-${catKey}">
+                            <div class="questions-grid">
+                `;
+
+                // Show first 6 questions
+                questions.slice(0, 6).forEach((q, index) => {
+                    html += `
+                        <div class="question-card">
+                            <div class="question-text">${q.text}</div>
+                            <div class="question-location">
+                                📍 <span class="location-badge">${q.district}</span> ${q.subcounty}, ${q.parish}
+                            </div>
+                        </div>
+                    `;
+                });
+
+                html += `</div>`;
+
+                if (questions.length > 6) {
+                    html += `
+                        <div id="more-${catKey}" class="collapsed">
+                            <div class="questions-grid" style="margin-top: 20px;">
+                    `;
+                    
+                    questions.slice(6).forEach(q => {
+                        html += `
+                            <div class="question-card">
+                                <div class="question-text">${q.text}</div>
+                                <div class="question-location">
+                                    📍 <span class="location-badge">${q.district}</span> ${q.subcounty}, ${q.parish}
+                                </div>
+                            </div>
+                        `;
+                    });
+
+                    html += `
+                            </div>
+                        </div>
+                        <button class="show-more-btn" onclick="toggleShowMore('${catKey}')">
+                            Show All ${questions.length} Questions
+                        </button>
+                    `;
+                }
+
+                html += `</div></div>`;
+            });
+
+            document.getElementById('questionCategories').innerHTML = html;
+        }
+
+        function renderLocationAnalysis() {
+            const locationQuestions = {};
+            
+            Object.values(questionsData).forEach(catData => {
+                catData.questions.forEach(q => {
+                    const loc = q.district || 'Unknown';
+                    if (!locationQuestions[loc]) {
+                        locationQuestions[loc] = {
+                            total: 0,
+                            categories: {}
+                        };
+                    }
+                    locationQuestions[loc].total++;
+
+                    // Find category
+                    for (let catKey in questionsData) {
+                        if (questionsData[catKey].questions.includes(q)) {
+                            locationQuestions[loc].categories[catKey] = 
+                                (locationQuestions[loc].categories[catKey] || 0) + 1;
+                            break;
+                        }
+                    }
+                });
+            });
+
+            const sorted = Object.entries(locationQuestions).sort((a, b) => b[1].total - a[1].total);
+
+            let html = '<table><thead><tr><th>District</th><th>Questions</th><th>Top Concern</th><th>2nd Concern</th><th>3rd Concern</th></tr></thead><tbody>';
+            
+            sorted.forEach(([location, data]) => {
+                const topCats = Object.entries(data.categories)
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([key, count]) => {
+                        const name = questionsData[key].name.replace(/[^\w\s&]/g, '');
+                        return `${name} (${count})`;
+                    });
+
+                html += `
+                    <tr>
+                        <td><strong>${location}</strong></td>
+                        <td><strong>${data.total}</strong></td>
+                        <td>${topCats[0] || '-'}</td>
+                        <td>${topCats[1] || '-'}</td>
+                        <td>${topCats[2] || '-'}</td>
+                    </tr>
+                `;
+            });
+
+            html += '</tbody></table>';
+            document.getElementById('locationAnalysis').innerHTML = html;
+        }
+
+        function toggleCategory(catKey) {
+            const content = document.getElementById(`content-${catKey}`);
+            const icon = document.getElementById(`icon-${catKey}`);
+            
+            if (content.classList.contains('collapsed')) {
+                content.classList.remove('collapsed');
+                icon.classList.remove('open');
+            } else {
+                content.classList.add('collapsed');
+                icon.classList.add('open');
+            }
+        }
+
+        function toggleShowMore(catKey) {
+            const moreContent = document.getElementById(`more-${catKey}`);
+            const btn = event.target;
+            
+            if (moreContent.classList.contains('collapsed')) {
+                moreContent.classList.remove('collapsed');
+                btn.textContent = 'Show Less';
+            } else {
+                moreContent.classList.add('collapsed');
+                const count = questionsData[catKey].questions.length;
+                btn.textContent = `Show All ${count} Questions`;
+            }
+        }
+
+        // Load data on page load
+        window.addEventListener('load', loadData);
+    </script>
+</body>
+</html>
